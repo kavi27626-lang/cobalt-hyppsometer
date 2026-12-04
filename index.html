@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>G0656 – COBALT HYPSOMETER</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app-root">
+    <!-- Main Gameplay / Background Animated Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Dynamic Screen Flash / Tremor / Vignette Overlay -->
+    <div id="fx-overlay" aria-hidden="true"></div>
+
+    <!-- Boss Intro Cinematic Banner -->
+    <div id="boss-banner" class="hidden" aria-live="polite">
+      <div class="boss-banner-line"></div>
+      <div class="boss-banner-tag">WARNING // DEEP CRUST ANOMALY DETECTED</div>
+      <div id="boss-banner-name" class="boss-banner-name">COBALT CORE GUARDIAN</div>
+      <div id="boss-banner-sub" class="boss-banner-sub">CLASS-X MAGNETIC TITAN</div>
+      <div class="boss-banner-line"></div>
+    </div>
+
+    <!-- IN-GAME HUD -->
+    <div id="hud" class="hidden">
+      <!-- Top Row -->
+      <div class="hud-top">
+        <!-- Left: Vitals & Equipment -->
+        <div class="hud-panel hud-vitals">
+          <div class="hud-brand-row">
+            <span class="badge-code">G0656</span>
+            <span id="hud-level-name" class="hud-level-title">LVL 01 // MINE TRAINING</span>
+          </div>
+          <div class="stat-bar-row">
+            <span class="stat-label">SUIT HP</span>
+            <div class="bar-track">
+              <div id="hud-hp-bar" class="bar-fill hp-fill" style="width:100%"></div>
+            </div>
+            <span id="hud-hp-val" class="stat-num">100/100</span>
+          </div>
+          <div class="stat-bar-row">
+            <span class="stat-label">EQUIP COND</span>
+            <div class="bar-track">
+              <div id="hud-equip-bar" class="bar-fill equip-fill" style="width:100%"></div>
+            </div>
+            <span id="hud-equip-val" class="stat-num">100%</span>
+          </div>
+          <div class="resource-pills">
+            <div class="res-pill" title="Coolant / Repair Kits (Press E near damaged tech or press H to self-repair/cool)">
+              <span class="res-icon">❄</span>
+              <span>CELLS: <strong id="hud-cells">3</strong></span>
+            </div>
+            <div class="res-pill cobalt-pill" title="Cobalt Shards earned in mission">
+              <span class="res-icon">◆</span>
+              <span>SHARDS: <strong id="hud-shards">0</strong></span>
+            </div>
+            <div class="res-pill score-pill">
+              <span>SCORE: <strong id="hud-score">0</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Center: G0656 Hypsometer & Chute Telemetry -->
+        <div class="hud-panel hud-telemetry">
+          <div class="telemetry-grid">
+            <div class="tele-box">
+              <div class="tele-label">BOILER TEMP</div>
+              <div class="tele-val-row">
+                <span id="hud-temp-val" class="tele-val">100°C</span>
+                <span id="hud-temp-status" class="tele-badge ok">OPTIMAL</span>
+              </div>
+              <div class="mini-track">
+                <div class="optimal-zone" id="hud-temp-zone"></div>
+                <div id="hud-temp-bar" class="mini-fill temp-fill" style="width:55%"></div>
+              </div>
+            </div>
+            <div class="tele-box">
+              <div class="tele-label">PRESSURE</div>
+              <div class="tele-val-row">
+                <span id="hud-press-val" class="tele-val">101 kPa</span>
+                <span id="hud-press-status" class="tele-badge ok">STABLE</span>
+              </div>
+              <div class="mini-track">
+                <div id="hud-press-bar" class="mini-fill press-fill" style="width:50%"></div>
+              </div>
+            </div>
+            <div class="tele-box">
+              <div class="tele-label">ELEVATION</div>
+              <div class="tele-val-row">
+                <span id="hud-elev-val" class="tele-val">-420 m</span>
+              </div>
+              <div class="tele-sub" id="hud-hypso-count">HYPSOMETERS: 0/1</div>
+            </div>
+          </div>
+          <!-- Dual Chutes A & B -->
+          <div id="hud-chutes-row" class="chutes-row">
+            <div class="chute-box">
+              <span class="chute-tag">CHUTE A</span>
+              <div class="bar-track chute-track"><div id="hud-chute-a-bar" class="bar-fill chute-fill" style="width:50%"></div></div>
+              <span id="hud-chute-a-val" class="chute-pct">50%</span>
+            </div>
+            <div class="chute-balance-mid" id="hud-chute-balance">BALANCED</div>
+            <div class="chute-box">
+              <span class="chute-tag">CHUTE B</span>
+              <div class="bar-track chute-track"><div id="hud-chute-b-bar" class="bar-fill chute-fill" style="width:50%"></div></div>
+              <span id="hud-chute-b-val" class="chute-pct">50%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Objectives & Pause -->
+        <div class="hud-panel hud-objectives">
+          <div class="obj-header">
+            <span>MISSION OBJECTIVES</span>
+            <button id="btn-pause" class="hud-icon-btn" title="Pause (Esc / P)">❚❚</button>
+          </div>
+          <ul id="hud-obj-list" class="obj-list"></ul>
+        </div>
+      </div>
+
+      <!-- Magnetic Tremor / Alert Banner -->
+      <div id="hud-alert-banner" class="hud-alert hidden">
+        <span class="alert-pulse">⚠</span>
+        <span id="hud-alert-text">MAGNETIC ORE TREMOR INBOUND!</span>
+      </div>
+
+      <!-- Boss Health Bar (when active) -->
+      <div id="hud-boss-bar" class="hud-boss hidden">
+        <div class="boss-hud-top">
+          <span id="hud-boss-name">ORE GUARDIAN</span>
+          <span id="hud-boss-hp-txt">1000 / 1000</span>
+        </div>
+        <div class="boss-track">
+          <div id="hud-boss-fill" class="boss-fill" style="width:100%"></div>
+        </div>
+      </div>
+
+      <!-- Interact Prompt Toast -->
+      <div id="hud-interact-prompt" class="interact-prompt hidden">
+        <span class="keycap">E</span>
+        <span id="hud-interact-text">CALIBRATE HYPSOMETER</span>
+      </div>
+
+      <!-- Bottom Row: Weapon Switcher & Ammo/Cooldown -->
+      <div class="hud-bottom">
+        <div class="hud-panel hud-weapon-bar">
+          <div id="hud-weapon-slots" class="weapon-slots"></div>
+          <div class="weapon-readout">
+            <div class="weapon-name-row">
+              <span id="hud-weapon-name">ENERGY BLASTER</span>
+              <span id="hud-ammo-text">24 / 24</span>
+            </div>
+            <div class="weapon-bars">
+              <div class="bar-track ammo-track">
+                <div id="hud-ammo-bar" class="bar-fill ammo-fill" style="width:100%"></div>
+              </div>
+              <div class="bar-track cd-track" title="Cooldown / Reload">
+                <div id="hud-cd-bar" class="bar-fill cd-fill" style="width:0%"></div>
+              </div>
+            </div>
+            <div class="weapon-hints">
+              <span>[LMB] Fire</span>
+              <span>[R] Reload</span>
+              <span>[Shift] Dodge</span>
+              <span>[E] Operate</span>
+              <span>[H] Use Cell</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MOBILE / TOUCH CONTROLS OVERLAY -->
+    <div id="touch-controls" class="hidden" aria-label="Touch Controls">
+      <div class="touch-left">
+        <div id="touch-joystick-base" class="joystick-base">
+          <div id="touch-joystick-knob" class="joystick-knob"></div>
+        </div>
+      </div>
+      <div class="touch-right">
+        <div class="touch-aim-pad" id="touch-aim-pad" title="Drag to Aim & Fire">
+          <span>AIM / FIRE</span>
+        </div>
+        <div class="touch-action-grid">
+          <button id="touch-btn-interact" class="t-btn t-interact">E<small>USE</small></button>
+          <button id="touch-btn-switch" class="t-btn t-switch">⇄<small>GUN</small></button>
+          <button id="touch-btn-dodge" class="t-btn t-dodge">≫<small>DASH</small></button>
+          <button id="touch-btn-jump" class="t-btn t-jump">▲<small>JUMP</small></button>
+          <button id="touch-btn-shoot" class="t-btn t-shoot">●<small>FIRE</small></button>
+          <button id="touch-btn-cell" class="t-btn t-cell">❄<small>CELL</small></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN MENU & SCREENS OVERLAY -->
+    <div id="ui-overlay">
+      <!-- MAIN MENU -->
+      <section id="screen-menu" class="screen-panel active">
+        <div class="menu-hero">
+          <div class="menu-badge">SECTOR G0656 // DEEP-CRUST EXPEDITION</div>
+          <h1 class="game-title">G0656 – <span class="accent-cyan">COBALT HYPSOMETER</span></h1>
+          <p class="game-subtitle">2D Animated Action Survival Shooter — Restore the barometric arrays, balance dual supply chutes, and defeat the Cobalt Core Guardian.</p>
+          <div class="menu-profile-strip">
+            <span>PILOT: <strong id="menu-skin-name">MK-I COBALT STANDARD</strong></span>
+            <span>SHARDS: <strong id="menu-shards">0</strong> ◆</span>
+            <span>STARS: <strong id="menu-stars">0 / 30</strong> ★</span>
+            <span>PROGRESS: <strong id="menu-progress">1 / 10</strong> SECTORS</span>
+          </div>
+        </div>
+        <div class="menu-grid">
+          <div class="menu-buttons">
+            <button id="btn-start-game" class="btn primary-btn lg-btn">▶ START MISSION</button>
+            <button id="btn-level-select" class="btn secondary-btn">◈ LEVEL SELECTION (1–10)</button>
+            <button id="btn-weapon-select" class="btn secondary-btn">⚡ WEAPONS &amp; UPGRADES</button>
+            <button id="btn-char-select" class="btn secondary-btn">🛡 CHARACTER &amp; ARMOR SKINS</button>
+            <div class="menu-btn-row">
+              <button id="btn-how-to-play" class="btn ghost-btn">? HOW TO PLAY</button>
+              <button id="btn-settings" class="btn ghost-btn">⚙ SETTINGS</button>
+            </div>
+          </div>
+          <div class="menu-preview-card">
+            <div class="preview-header">OPERATIVE PREVIEW</div>
+            <canvas id="menuPreviewCanvas" width="320" height="270"></canvas>
+            <div class="preview-footer">
+              <span id="menu-active-weapon">EQUIPPED: ENERGY BLASTER</span>
+              <span class="status-online">● SYSTEMS NOMINAL</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- LEVEL SELECTION -->
+      <section id="screen-levels" class="screen-panel">
+        <div class="panel-header">
+          <h2>SECTOR SELECTION // 10 LEVELS</h2>
+          <button class="btn ghost-btn back-to-menu">← BACK</button>
+        </div>
+        <div id="levels-grid" class="levels-grid"></div>
+      </section>
+
+      <!-- WEAPON SELECTION & UPGRADES -->
+      <section id="screen-weapons" class="screen-panel">
+        <div class="panel-header">
+          <h2>ARMORY // WEAPONS &amp; UPGRADES</h2>
+          <div class="header-right">
+            <span class="shard-counter">COBALT SHARDS: <strong id="armory-shards">0</strong> ◆</span>
+            <button class="btn ghost-btn back-to-menu">← BACK</button>
+          </div>
+        </div>
+        <div id="weapons-grid" class="weapons-grid"></div>
+      </section>
+
+      <!-- CHARACTER SELECTION & ARMOR SKINS -->
+      <section id="screen-characters" class="screen-panel">
+        <div class="panel-header">
+          <h2>OPERATIVE // ARMOR SKINS</h2>
+          <div class="header-right">
+            <span class="shard-counter">COBALT SHARDS: <strong id="char-shards">0</strong> ◆</span>
+            <button class="btn ghost-btn back-to-menu">← BACK</button>
+          </div>
+        </div>
+        <div class="char-layout">
+          <div id="skins-list" class="skins-list"></div>
+          <div class="char-showcase">
+            <canvas id="charShowcaseCanvas" width="340" height="320"></canvas>
+            <div id="char-showcase-info" class="char-showcase-info"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- HOW TO PLAY -->
+      <section id="screen-howto" class="screen-panel">
+        <div class="panel-header">
+          <h2>FIELD MANUAL // G0656 OPERATIONS</h2>
+          <button class="btn ghost-btn back-to-menu">← BACK</button>
+        </div>
+        <div class="howto-grid">
+          <div class="howto-card">
+            <h3>1. COMBAT &amp; MOBILITY</h3>
+            <ul>
+              <li><strong>Move:</strong> A / D or Left / Right Arrows</li>
+              <li><strong>Climb Ladders:</strong> W / S or Up / Down Arrows near ladders</li>
+              <li><strong>Jump:</strong> Space (or W / Up when not on ladder)</li>
+              <li><strong>Aim &amp; Fire:</strong> Mouse Cursor + Left Click</li>
+              <li><strong>Dodge Dash:</strong> Shift (brief invulnerability frames)</li>
+              <li><strong>Switch Weapons:</strong> Keys 1–5, Q, or Mouse Wheel</li>
+              <li><strong>Reload / Use Cell:</strong> R to Reload, H to deploy Coolant/Repair Cell</li>
+            </ul>
+          </div>
+          <div class="howto-card">
+            <h3>2. HYPSOMETERS &amp; BOILING TUBES</h3>
+            <ul>
+              <li>Approach glowing <strong>Hypsometer Arrays</strong> and press <strong>E</strong> to measure shaft elevation.</li>
+              <li>Monitor <strong>Boiler Temperature</strong> &amp; <strong>Pressure</strong>: keep boiling tubes near 100°C (adjusted for local pressure) by venting/stoking at boiler units (<strong>E</strong>).</li>
+              <li>Accurate boiling calibration yields higher elevation accuracy and 3-star ratings!</li>
+            </ul>
+          </div>
+          <div class="howto-card">
+            <h3>3. DUAL CHUTES &amp; TREMORS</h3>
+            <ul>
+              <li>Levels 4+ feature competing <strong>Chute A &amp; Chute B</strong>. Keep throughput balanced (35%–65%) by pressing <strong>E</strong> at chute valves or shooting jammed relays.</li>
+              <li><strong>Magnetic Ore Tremors</strong> trigger periodic alerts — use the <strong>Magnetic Pulse Gun</strong> on tremor nodes or brace equipment to prevent damage.</li>
+              <li>Collect <strong>Cobalt Shards</strong> to unlock armor skins and upgrade your weapons!</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="screen-settings" class="screen-panel">
+        <div class="panel-header">
+          <h2>SYSTEM SETTINGS</h2>
+          <button class="btn ghost-btn back-to-menu">← BACK</button>
+        </div>
+        <div class="settings-list">
+          <div class="setting-row">
+            <label for="set-sfx">SFX VOLUME</label>
+            <input type="range" id="set-sfx" min="0" max="100" value="75" />
+            <span id="set-sfx-val">75%</span>
+          </div>
+          <div class="setting-row">
+            <label for="set-music">MUSIC VOLUME</label>
+            <input type="range" id="set-music" min="0" max="100" value="55" />
+            <span id="set-music-val">55%</span>
+          </div>
+          <div class="setting-row">
+            <label for="set-shake">SCREEN SHAKE</label>
+            <select id="set-shake">
+              <option value="full">FULL</option>
+              <option value="reduced">REDUCED</option>
+              <option value="off">OFF</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <label for="set-touch">MOBILE TOUCH CONTROLS</label>
+            <select id="set-touch">
+              <option value="auto">AUTO DETECT</option>
+              <option value="on">ALWAYS ON</option>
+              <option value="off">OFF</option>
+            </select>
+          </div>
+          <div class="setting-row danger-row">
+            <span>SAVE DATA MANAGEMENT</span>
+            <button id="btn-reset-save" class="btn danger-btn">RESET ALL PROGRESS</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAUSE OVERLAY -->
+      <section id="screen-pause" class="screen-panel modal-card">
+        <h2>MISSION PAUSED</h2>
+        <p id="pause-level-label" class="modal-sub">SECTOR 01</p>
+        <div class="modal-actions">
+          <button id="btn-resume" class="btn primary-btn">▶ RESUME MISSION</button>
+          <button id="btn-restart" class="btn secondary-btn">↻ RESTART LEVEL</button>
+          <button id="btn-pause-settings" class="btn ghost-btn">⚙ SETTINGS</button>
+          <button id="btn-exit-menu" class="btn danger-btn">✕ ABORT TO MAIN MENU</button>
+        </div>
+      </section>
+
+      <!-- LEVEL COMPLETE OVERLAY -->
+      <section id="screen-victory" class="screen-panel modal-card">
+        <div class="victory-tag">MISSION ACCOMPLISHED</div>
+        <h2 id="victory-title">SECTOR CLEARED</h2>
+        <div id="victory-stars" class="stars-row">★★★</div>
+        <div id="victory-breakdown" class="breakdown-box"></div>
+        <div id="victory-unlocks" class="unlocks-box hidden"></div>
+        <div class="modal-actions">
+          <button id="btn-next-level" class="btn primary-btn">NEXT SECTOR ▶</button>
+          <button id="btn-victory-replay" class="btn secondary-btn">↻ REPLAY</button>
+          <button id="btn-victory-menu" class="btn ghost-btn">MAIN MENU</button>
+        </div>
+      </section>
+
+      <!-- GAME OVER OVERLAY -->
+      <section id="screen-gameover" class="screen-panel modal-card">
+        <div class="gameover-tag">CRITICAL FAILURE</div>
+        <h2>OPERATIVE DOWN</h2>
+        <p id="gameover-reason" class="modal-sub">Suit integrity depleted in the cobalt shaft.</p>
+        <div class="modal-actions">
+          <button id="btn-retry" class="btn primary-btn">↻ RETRY SECTOR</button>
+          <button id="btn-go-weapons" class="btn secondary-btn">⚡ ARMORY</button>
+          <button id="btn-go-menu" class="btn ghost-btn">MAIN MENU</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Modular Game Scripts (Order Matters) -->
+  <script src="js/config.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/weapons.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/renderer_env.js"></script>
+  <script src="js/renderer_char.js"></script>
+  <script src="js/enemies.js"></script>
+  <script src="js/machinery.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
